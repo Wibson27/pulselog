@@ -1,0 +1,97 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pulselog
+      POSTGRES_USER: pulselog
+      POSTGRES_PASSWORD: pulselog
+    ports:
+      - "5436:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pulselog"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6383:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn gateway.app:create_app --factory --host 0.0.0.0 --port 8000 --reload
+    environment:
+      PULSELOG_SERVICE: gateway
+    env_file: .env
+    ports:
+      - "8010:8000"
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  collector:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn collector.app:create_app --factory --host 0.0.0.0 --port 8000 --reload
+    environment:
+      PULSELOG_SERVICE: collector
+    env_file: .env
+    ports:
+      - "8011:8000"
+    volumes:
+      - .:/app
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  processor:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: python -m processor.main
+    environment:
+      PULSELOG_SERVICE: processor
+    env_file: .env
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  query:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn query.app:create_app --factory --host 0.0.0.0 --port 8000 --reload
+    environment:
+      PULSELOG_SERVICE: query
+    env_file: .env
+    ports:
+      - "8012:8000"
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:

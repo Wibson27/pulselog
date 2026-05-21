@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pulselog"
+version = "0.1.0"
+description = "Real-time event analytics platform — 4 microservices with Redis Streams, CQRS, JWT, and WebSocket."
+requires-python = ">=3.12"
+dependencies = [
+    # --- Web framework ---
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.32,<1",
+    "websockets>=14.0,<15",
+
+    # --- Database ---
+    "sqlalchemy[asyncio]>=2.0,<3",
+    "asyncpg>=0.30,<1",
+    "psycopg2-binary>=2.9,<3",
+    "alembic>=1.14,<2",
+
+    # --- Redis ---
+    "redis>=5.0,<6",
+
+    # --- Auth ---
+    "pyjwt>=2.9,<3",
+    "bcrypt>=4.2,<5",
+
+    # --- HTTP client (inter-service) ---
+    "httpx>=0.28,<1",
+
+    # --- Observability ---
+    "structlog>=24.0,<25",
+
+    # --- Validation ---
+    "pydantic>=2.10,<3",
+    "pydantic-settings>=2.6,<3",
+
+    # --- CLI ---
+    "click>=8.1,<9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<9",
+    "pytest-asyncio>=0.24,<1",
+    "httpx>=0.28,<1",
+    "ruff>=0.8,<1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["shared", "gateway", "collector", "processor", "query"]

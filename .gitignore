@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.env
+*.db
+*.sqlite3
+.vscode/
+.idea/
